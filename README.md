@@ -32,7 +32,7 @@ Originals are never modified; output goes to a separate directory.
 
 ## Install
 
-Requires Python 3.8+ and `ffmpeg` on `PATH` (or `--ffmpeg PATH` / `$FFMPEG`). `ffprobe` is **not** needed.
+Requires Python 3.9+ and `ffmpeg` on `PATH` (or `--ffmpeg PATH` / `$FFMPEG`). `ffprobe` is **not** needed.
 
 ```bash
 pip install .

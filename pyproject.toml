@@ -7,7 +7,7 @@ name = "audiotrim"
 version = "1.0.0"
 description = "Batch-trim head/tail silence (keeping inner rests) and normalise loudness to EBU R128 with ffmpeg."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = { text = "MIT" }
 keywords = ["audio", "loudnorm", "ebu-r128", "ffmpeg", "trim", "silence", "normalize"]
 classifiers = [

@@ -22,7 +22,7 @@
 
 ## 安装
 
-需要 Python 3.8+ 和 PATH 中的 `ffmpeg`(也可 `--ffmpeg 路径` 或环境变量 `FFMPEG`)。**不需要 ffprobe**。
+需要 Python 3.9+ 和 PATH 中的 `ffmpeg`(也可 `--ffmpeg 路径` 或环境变量 `FFMPEG`)。**不需要 ffprobe**。
 
 ```bash
 pip install .
