@@ -9,6 +9,7 @@ description = "Batch-trim head/tail silence (keeping inner rests) and normalise 
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
+authors = [{ name = "wang14721529-wq" }]
 keywords = ["audio", "loudnorm", "ebu-r128", "ffmpeg", "trim", "silence", "normalize"]
 classifiers = [
   "License :: OSI Approved :: MIT License",
@@ -17,6 +18,11 @@ classifiers = [
   "Topic :: Multimedia :: Sound/Audio",
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/wang14721529-wq/audiotrim"
+Repository = "https://github.com/wang14721529-wq/audiotrim"
+Issues = "https://github.com/wang14721529-wq/audiotrim/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
