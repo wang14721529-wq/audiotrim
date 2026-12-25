@@ -1,6 +1,7 @@
 # audiotrim
 
 [![CI](https://github.com/wang14721529-wq/audiotrim/actions/workflows/ci.yml/badge.svg)](https://github.com/wang14721529-wq/audiotrim/actions)
+[![PyPI](https://img.shields.io/pypi/v/audiotrim.svg)](https://pypi.org/project/audiotrim/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **English** | [简体中文](README.zh-CN.md)
@@ -35,6 +36,8 @@ Originals are never modified; output goes to a separate directory.
 Requires Python 3.9+ and `ffmpeg` on `PATH` (or `--ffmpeg PATH` / `$FFMPEG`). `ffprobe` is **not** needed.
 
 ```bash
+pip install audiotrim
+# or from source
 pip install .
 ```
 
@@ -77,6 +80,13 @@ track01.mp3: keep 2.05s - 107.02s of 107.02s (cut 2.05s)
 pip install -e .[dev]
 pytest          # end-to-end tests are skipped if ffmpeg is missing
 ```
+
+## Roadmap
+
+Tracked in [GitHub Issues](https://github.com/wang14721529-wq/audiotrim/issues):
+
+- [#1](https://github.com/wang14721529-wq/audiotrim/issues/1) — Read-only `audiotrim inspect-noise` command with spectral flatness (SFM) head/tail diagnostics
+- [#2](https://github.com/wang14721529-wq/audiotrim/issues/2) — Parallel batch processing via `--workers N`
 
 ## License
 

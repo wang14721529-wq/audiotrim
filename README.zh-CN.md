@@ -1,5 +1,9 @@
 # audiotrim
 
+[![CI](https://github.com/wang14721529-wq/audiotrim/actions/workflows/ci.yml/badge.svg)](https://github.com/wang14721529-wq/audiotrim/actions)
+[![PyPI](https://img.shields.io/pypi/v/audiotrim.svg)](https://pypi.org/project/audiotrim/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 [English](README.md) | **简体中文**
 
 批量裁掉音频**开头和结尾**的无用部分,并把所有曲目统一到**同一响度**(EBU R128)。
@@ -25,6 +29,8 @@
 需要 Python 3.9+ 和 PATH 中的 `ffmpeg`(也可 `--ffmpeg 路径` 或环境变量 `FFMPEG`)。**不需要 ffprobe**。
 
 ```bash
+pip install audiotrim
+# 或从源码安装
 pip install .
 ```
 
@@ -45,6 +51,13 @@ audiotrim process in -o out --head-db -50 --tail-db -55     # 安静的钢琴曲
 pip install -e .[dev]
 pytest      # 没有 ffmpeg 时端到端测试会自动跳过
 ```
+
+## 路线图（Roadmap）
+
+对应追踪于 [GitHub Issues](https://github.com/wang14721529-wq/audiotrim/issues)：
+
+- [#1](https://github.com/wang14721529-wq/audiotrim/issues/1) — 新增只读 `audiotrim inspect-noise` 子命令，输出首尾 RMS dB 与频谱平坦度（SFM）
+- [#2](https://github.com/wang14721529-wq/audiotrim/issues/2) — 新增 `--workers N` 并发批量处理支持
 
 ## 许可证
 
