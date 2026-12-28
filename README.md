@@ -47,8 +47,8 @@ pip install .
 # 1. look first: where would each file be cut? (writes nothing)
 audiotrim analyze ~/Music/album
 
-# 2. trim + normalise to -16 LUFS into a new folder
-audiotrim process ~/Music/album -o ~/Music/album_clean
+# 2. trim + normalise to -16 LUFS into a new folder (parallel workers supported)
+audiotrim process ~/Music/album -o ~/Music/album_clean --workers 4
 
 # only unify loudness, keep lengths / as FLAC
 audiotrim process ~/Music/album -o out --no-trim --format flac
@@ -70,6 +70,7 @@ track01.mp3: keep 2.05s - 107.02s of 107.02s (cut 2.05s)
 | `--head-db` / `--tail-db` | −40 / −45 | level that counts as "sound" |
 | `--head-pad` / `--tail-pad` | 0.15 / 0.30 s | audio kept around the first/last sound |
 | `--format` | same | `wav`, `flac`, `mp3` or keep input format |
+| `--workers` | `1` | parallel worker threads for `analyze` / `process` |
 
 > Tip: boundary decisions are a matter of taste. Run `analyze` first, listen to a few results, then
 > process the rest. Note that MP3 cannot hold 24-bit audio; use WAV/FLAC for that.

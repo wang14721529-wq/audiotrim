@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 import sys
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from . import __version__, ffmpeg as ff, pipeline as pl
 
@@ -25,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--head-pad", type=float, default=0.15, help="seconds kept before first sound")
         s.add_argument("--tail-pad", type=float, default=0.30, help="seconds kept after last sound")
         s.add_argument("--no-recursive", action="store_true")
+        s.add_argument("--workers", type=int, default=1, help="parallel worker threads (default 1)")
 
     a = sub.add_parser("analyze", help="show where each file would be cut (writes nothing)")
     common(a)
@@ -54,6 +56,33 @@ def _opts(a) -> pl.Options:
     return o
 
 
+def _process_one(src: str, a: argparse.Namespace, exe: str, opt: pl.Options, base: str) -> Tuple[bool, str, float, bool]:
+    """Run analyze or process for one file; returns (ok, line, removed_sec, is_err_stream)."""
+    try:
+        if a.cmd == "analyze":
+            rep = pl.plan(exe, src, opt)
+            if rep.skipped:
+                return True, f"{src}: skipped ({rep.skipped})", 0.0, False
+            return (
+                True,
+                f"{src}: keep {rep.start:.2f}s - {rep.end:.2f}s of {rep.duration:.2f}s "
+                f"(cut {rep.removed:.2f}s)",
+                0.0,
+                False,
+            )
+        rel = os.path.relpath(src, base)
+        if a.format != "same":
+            rel = os.path.splitext(rel)[0] + "." + a.format
+        dst = os.path.join(a.output, rel)
+        rep = pl.process(exe, src, dst, opt)
+        if rep.skipped:
+            return True, f"SKIP {src} ({rep.skipped})", 0.0, False
+        lufs = f", was {rep.input_lufs:.1f} LUFS" if rep.input_lufs is not None else ""
+        return True, f"OK   {rel}: cut {rep.removed:.2f}s{lufs}", rep.removed, False
+    except (ff.FFmpegError, OSError, ValueError) as exc:
+        return False, f"FAIL {src}: {exc}", 0.0, True
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     a = build_parser().parse_args(argv)
     try:
@@ -67,32 +96,20 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("no audio files found", file=sys.stderr)
         return 1
     base = a.input if os.path.isdir(a.input) else os.path.dirname(os.path.abspath(a.input))
+    workers = max(1, int(a.workers))
+    if workers > 1 and len(files) > 1:
+        with ThreadPoolExecutor(max_workers=min(workers, len(files))) as pool:
+            results = list(pool.map(lambda s: _process_one(s, a, exe, opt, base), files))
+    else:
+        results = [_process_one(s, a, exe, opt, base) for s in files]
+
     failed = 0
     removed_total = 0.0
-    for src in files:
-        try:
-            if a.cmd == "analyze":
-                rep = pl.plan(exe, src, opt)
-                if rep.skipped:
-                    print(f"{src}: skipped ({rep.skipped})")
-                else:
-                    print(f"{src}: keep {rep.start:.2f}s - {rep.end:.2f}s of {rep.duration:.2f}s "
-                          f"(cut {rep.removed:.2f}s)")
-                continue
-            rel = os.path.relpath(src, base)
-            if a.format != "same":
-                rel = os.path.splitext(rel)[0] + "." + a.format
-            dst = os.path.join(a.output, rel)
-            rep = pl.process(exe, src, dst, opt)
-            if rep.skipped:
-                print(f"SKIP {src} ({rep.skipped})")
-                continue
-            removed_total += rep.removed
-            lufs = f", was {rep.input_lufs:.1f} LUFS" if rep.input_lufs is not None else ""
-            print(f"OK   {rel}: cut {rep.removed:.2f}s{lufs}")
-        except (ff.FFmpegError, OSError, ValueError) as exc:
+    for ok, msg, removed, is_err in results:
+        if not ok:
             failed += 1
-            print(f"FAIL {src}: {exc}", file=sys.stderr)
+        removed_total += removed
+        print(msg, file=sys.stderr if is_err else sys.stdout)
     if a.cmd == "process":
         print(f"\n{len(files) - failed}/{len(files)} processed, {removed_total:.1f}s removed in total")
     return 1 if failed else 0

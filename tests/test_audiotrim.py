@@ -142,3 +142,19 @@ def test_cli_missing_ffmpeg(tmp_path, monkeypatch):
     monkeypatch.delenv("FFMPEG", raising=False)
     monkeypatch.setattr(shutil, "which", lambda *_: None)
     assert main(["analyze", str(tmp_path)]) == 2
+
+
+@needs_ffmpeg
+def test_cli_parallel_workers(tmp_path, capsys):
+    src_dir = tmp_path / "batch"
+    src_dir.mkdir()
+    write_wav(src_dir / "a.wav", silence(0.6) + tone(1.5) + silence(0.6))
+    write_wav(src_dir / "b.wav", silence(0.6) + tone(1.5) + silence(0.6))
+    assert main(["--ffmpeg", FFMPEG, "analyze", str(src_dir), "--workers", "2"]) == 0
+    out_analyze = capsys.readouterr().out
+    assert "a.wav" in out_analyze and "b.wav" in out_analyze
+
+    out_dir = tmp_path / "batch_out"
+    assert main(["--ffmpeg", FFMPEG, "process", str(src_dir), "-o", str(out_dir), "--workers", "2"]) == 0
+    assert (out_dir / "a.wav").exists() and (out_dir / "b.wav").exists()
+    assert "2/2 processed" in capsys.readouterr().out
