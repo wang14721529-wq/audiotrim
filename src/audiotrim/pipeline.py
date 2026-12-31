@@ -66,6 +66,14 @@ def plan(ffmpeg_exe: str, src: str, opt: Options) -> Report:
     return Report(src, None, dur, pts.start, pts.end)
 
 
+def inspect_noise(ffmpeg_exe: str, src: str, opt: Options) -> analyze.NoiseReport:
+    """Read-only head/tail RMS and Spectral Flatness (SFM) noise diagnostic."""
+    dur = ff.probe_duration(ffmpeg_exe, src)
+    rate = 16000
+    samples = ff.decode_mono(ffmpeg_exe, src, rate)
+    return analyze.inspect_noise(samples, rate, dur, head_db=opt.head_db, tail_db=opt.tail_db)
+
+
 def process(ffmpeg_exe: str, src: str, dst: str, opt: Options, rep: Optional[Report] = None) -> Report:
     """Trim + normalise ``src`` into ``dst`` (never overwrites ``src``)."""
     if os.path.abspath(src) == os.path.abspath(dst):

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+import json
 import os
 import sys
 from typing import List, Optional, Tuple
@@ -31,6 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("analyze", help="show where each file would be cut (writes nothing)")
     common(a)
 
+    n = sub.add_parser("inspect-noise", help="read-only head/tail RMS & spectral flatness (SFM) diagnostic")
+    common(n)
+    n.add_argument("--json", action="store_true", help="output JSON array")
+
     r = sub.add_parser("process", help="trim + normalise into an output directory")
     common(r)
     r.add_argument("-o", "--output", required=True, help="output directory (originals are never modified)")
@@ -56,31 +62,40 @@ def _opts(a) -> pl.Options:
     return o
 
 
-def _process_one(src: str, a: argparse.Namespace, exe: str, opt: pl.Options, base: str) -> Tuple[bool, str, float, bool]:
-    """Run analyze or process for one file; returns (ok, line, removed_sec, is_err_stream)."""
+def _process_one(src: str, a: argparse.Namespace, exe: str, opt: pl.Options, base: str) -> Tuple[bool, str, float, bool, Optional[dict]]:
+    """Run analyze, inspect-noise, or process for one file."""
     try:
         if a.cmd == "analyze":
             rep = pl.plan(exe, src, opt)
             if rep.skipped:
-                return True, f"{src}: skipped ({rep.skipped})", 0.0, False
+                return True, f"{src}: skipped ({rep.skipped})", 0.0, False, None
             return (
                 True,
                 f"{src}: keep {rep.start:.2f}s - {rep.end:.2f}s of {rep.duration:.2f}s "
                 f"(cut {rep.removed:.2f}s)",
                 0.0,
                 False,
+                None,
             )
+        if a.cmd == "inspect-noise":
+            nr = pl.inspect_noise(exe, src, opt)
+            payload = {"file": src, **asdict(nr)}
+            line = (
+                f"{src}: [{nr.classification}] head={nr.head_s:.2f}s ({nr.head_rms_db:.1f} dB, SFM {nr.head_sfm:.3f}) "
+                f"| tail={nr.tail_s:.2f}s ({nr.tail_rms_db:.1f} dB, SFM {nr.tail_sfm:.3f})"
+            )
+            return True, line, 0.0, False, payload
         rel = os.path.relpath(src, base)
         if a.format != "same":
             rel = os.path.splitext(rel)[0] + "." + a.format
         dst = os.path.join(a.output, rel)
         rep = pl.process(exe, src, dst, opt)
         if rep.skipped:
-            return True, f"SKIP {src} ({rep.skipped})", 0.0, False
+            return True, f"SKIP {src} ({rep.skipped})", 0.0, False, None
         lufs = f", was {rep.input_lufs:.1f} LUFS" if rep.input_lufs is not None else ""
-        return True, f"OK   {rel}: cut {rep.removed:.2f}s{lufs}", rep.removed, False
+        return True, f"OK   {rel}: cut {rep.removed:.2f}s{lufs}", rep.removed, False, None
     except (ff.FFmpegError, OSError, ValueError) as exc:
-        return False, f"FAIL {src}: {exc}", 0.0, True
+        return False, f"FAIL {src}: {exc}", 0.0, True, None
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -105,11 +120,20 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     failed = 0
     removed_total = 0.0
-    for ok, msg, removed, is_err in results:
+    json_items: List[dict] = []
+    for ok, msg, removed, is_err, payload in results:
         if not ok:
             failed += 1
         removed_total += removed
-        print(msg, file=sys.stderr if is_err else sys.stdout)
+        if a.cmd == "inspect-noise" and getattr(a, "json", False):
+            if payload is not None:
+                json_items.append(payload)
+            if is_err:
+                print(msg, file=sys.stderr)
+        else:
+            print(msg, file=sys.stderr if is_err else sys.stdout)
+    if a.cmd == "inspect-noise" and getattr(a, "json", False):
+        print(json.dumps(json_items, ensure_ascii=False, indent=2))
     if a.cmd == "process":
         print(f"\n{len(files) - failed}/{len(files)} processed, {removed_total:.1f}s removed in total")
     return 1 if failed else 0

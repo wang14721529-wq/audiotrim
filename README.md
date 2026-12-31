@@ -47,6 +47,9 @@ pip install .
 # 1. look first: where would each file be cut? (writes nothing)
 audiotrim analyze ~/Music/album
 
+# 1b. optional: inspect head/tail noise floor & spectral flatness (SFM)
+audiotrim inspect-noise ~/Music/album --json
+
 # 2. trim + normalise to -16 LUFS into a new folder (parallel workers supported)
 audiotrim process ~/Music/album -o ~/Music/album_clean --workers 4
 

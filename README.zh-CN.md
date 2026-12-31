@@ -38,6 +38,7 @@ pip install .
 
 ```bash
 audiotrim analyze 音乐目录                         # 只看会怎么裁,不写文件
+audiotrim inspect-noise 音乐目录 --json            # 只读诊断首尾噪声 RMS dB 与频谱平坦度 (SFM)
 audiotrim process 音乐目录 -o 处理后 --workers 4    # 裁剪 + 统一到 -16 LUFS（支持多线程并发）
 audiotrim process 音乐目录 -o out --no-trim --format flac   # 只统一响度
 audiotrim process in -o out --head-db -50 --tail-db -55     # 安静的钢琴曲,放低阈值

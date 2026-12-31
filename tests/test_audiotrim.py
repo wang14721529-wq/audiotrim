@@ -158,3 +158,34 @@ def test_cli_parallel_workers(tmp_path, capsys):
     assert main(["--ffmpeg", FFMPEG, "process", str(src_dir), "-o", str(out_dir), "--workers", "2"]) == 0
     assert (out_dir / "a.wav").exists() and (out_dir / "b.wav").exists()
     assert "2/2 processed" in capsys.readouterr().out
+
+
+def test_spectral_flatness_distinguishes_tone_and_noise():
+    import random
+
+    pure = tone(0.1, amp=0.5, freq=440.0)
+    rng = random.Random(42)
+    hiss = [rng.randint(-4000, 4000) for _ in range(int(0.1 * RATE))]
+    assert analyze.spectral_flatness(pure) < 0.15
+    assert analyze.spectral_flatness(hiss) > 0.55
+
+    samples = array.array("h", hiss * 6 + tone(1.5, amp=0.6) + silence(0.6))
+    rep = analyze.inspect_noise(samples, RATE, 2.7, head_db=-15.0)
+    assert rep.head_sfm > 0.5
+    assert rep.classification == "broadband-noise/applause"
+
+
+@needs_ffmpeg
+def test_cli_inspect_noise_json(tmp_path, capsys):
+    import json
+    import random
+
+    rng = random.Random(7)
+    applause = [rng.randint(-4000, 4000) for _ in range(int(0.8 * RATE))]
+    p = tmp_path / "live.wav"
+    write_wav(p, applause + tone(1.2, amp=0.6) + silence(0.6))
+    assert main(["--ffmpeg", FFMPEG, "inspect-noise", str(p), "--head-db", "-15", "--json"]) == 0
+    items = json.loads(capsys.readouterr().out)
+    assert len(items) == 1
+    assert items[0]["head_sfm"] > 0.5
+    assert items[0]["classification"] == "broadband-noise/applause"
