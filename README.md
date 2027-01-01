@@ -78,6 +78,14 @@ track01.mp3: keep 2.05s - 107.02s of 107.02s (cut 2.05s)
 > Tip: boundary decisions are a matter of taste. Run `analyze` first, listen to a few results, then
 > process the rest. Note that MP3 cannot hold 24-bit audio; use WAV/FLAC for that.
 
+### `inspect-noise` SFM Reference Guide
+
+| Scenario | Typical Head/Tail RMS | Spectral Flatness (SFM) | Recommended Action |
+| --- | --- | --- | --- |
+| Studio / Podcast voice | `< -50 dB` | `< 0.25` | Default thresholds (`-40 / -45 dB`) work cleanly |
+| Live room / AC hum | `-48 … -35 dB` | `0.25 … 0.50` | Raise `--head-db` / `--tail-db` slightly (e.g. `-35 / -38`) |
+| Applause / Tape hiss | `> -35 dB` | `> 0.50` | Inspect boundary with `analyze` before batch `process` |
+
 ## Development
 
 ```bash

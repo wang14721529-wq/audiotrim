@@ -119,11 +119,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         results = [_process_one(s, a, exe, opt, base) for s in files]
 
     failed = 0
+    skipped = 0
     removed_total = 0.0
     json_items: List[dict] = []
     for ok, msg, removed, is_err, payload in results:
         if not ok:
             failed += 1
+        elif a.cmd == "process" and msg.startswith("SKIP "):
+            skipped += 1
         removed_total += removed
         if a.cmd == "inspect-noise" and getattr(a, "json", False):
             if payload is not None:
@@ -135,7 +138,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     if a.cmd == "inspect-noise" and getattr(a, "json", False):
         print(json.dumps(json_items, ensure_ascii=False, indent=2))
     if a.cmd == "process":
-        print(f"\n{len(files) - failed}/{len(files)} processed, {removed_total:.1f}s removed in total")
+        processed = len(files) - failed - skipped
+        parts = []
+        if skipped:
+            parts.append(f"{skipped} skipped")
+        if failed:
+            parts.append(f"{failed} failed")
+        extra = f" ({', '.join(parts)})" if parts else ""
+        print(f"\n{processed}/{len(files)} processed{extra}, {removed_total:.1f}s removed in total")
     return 1 if failed else 0
 
 

@@ -189,3 +189,15 @@ def test_cli_inspect_noise_json(tmp_path, capsys):
     assert len(items) == 1
     assert items[0]["head_sfm"] > 0.5
     assert items[0]["classification"] == "broadband-noise/applause"
+
+
+@needs_ffmpeg
+def test_cli_process_summary_counts_skipped(tmp_path, capsys):
+    src_dir = tmp_path / "mix"
+    src_dir.mkdir()
+    write_wav(src_dir / "a.wav", silence(0.5) + tone(1.2) + silence(0.5))
+    write_wav(src_dir / "silent.wav", silence(1.5))
+    out_dir = tmp_path / "mix_out"
+    assert main(["--ffmpeg", FFMPEG, "process", str(src_dir), "-o", str(out_dir)]) == 0
+    out = capsys.readouterr().out
+    assert "1/2 processed (1 skipped)" in out
